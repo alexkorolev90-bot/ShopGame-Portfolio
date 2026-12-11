@@ -1,0 +1,8 @@
+# Зависимости проекта.
+# Единственная сторонняя библиотека — jinja2 (шаблонизатор HTML).
+# Она уже входит в большинство окружений Python; если её нет:
+#   pip install -r requirements.txt
+jinja2>=3.0
+
+# Остальное — стандартная библиотека Python:
+#   http.server, sqlite3, urllib.parse, json, random, unittest
