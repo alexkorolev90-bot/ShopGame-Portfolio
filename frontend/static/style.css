@@ -1,0 +1,395 @@
+/* Оформление игры «От ларька до торговой сети».
+   Без CSS-фреймворков: только переменные, гриды и простые компоненты. */
+
+:root {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --text: #1d2330;
+  --muted: #6b7385;
+  --line: #e2e6ef;
+  --primary: #2f6fed;
+  --primary-dark: #1f56c4;
+  --good: #1f9d55;
+  --bad: #d64545;
+  --warn: #b8860b;
+  --radius: 14px;
+  --shadow: 0 6px 20px rgba(20, 30, 60, 0.07);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0 0 40px;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+a { color: var(--primary); }
+
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 0; }
+h3 { font-size: 15px; margin: 0; }
+
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.text-good { color: var(--good); font-weight: 600; }
+.text-bad { color: var(--bad); font-weight: 600; }
+
+/* --- Верхняя панель --- */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  background: #111827;
+  color: #f8fafc;
+  box-shadow: var(--shadow);
+}
+
+.topbar h1 { color: #fff; }
+.topbar .muted { color: #b3bccc; }
+
+.topbar__stats { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  min-width: 140px;
+}
+
+.stat__label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: #aab4c6; }
+.stat__value { font-size: 18px; font-weight: 700; }
+
+/* --- Сетка страницы --- */
+.layout {
+  max-width: 1120px;
+  margin: 22px auto;
+  padding: 0 18px;
+  display: grid;
+  gap: 18px;
+}
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px 20px;
+}
+
+.card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+/* --- Сообщения --- */
+.flash {
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  border-left: 4px solid transparent;
+  animation: flash-in 0.25s ease-out;
+}
+
+.flash--ok { background: #e8f7ee; border-color: var(--good); color: #14532d; }
+.flash--error { background: #fdecec; border-color: var(--bad); color: #7f1d1d; }
+
+@keyframes flash-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* --- Бейджи и «пилюли» --- */
+.badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge--up { background: #e8f7ee; color: #14532d; }
+.badge--down { background: #fdecec; color: #7f1d1d; }
+.badge--neutral { background: #eef1f6; color: #475063; }
+
+.pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #eef1f6;
+  color: #333c4d;
+}
+
+.pill--level-2 { background: #e7f0ff; color: #1e40af; }
+.pill--level-3 { background: #efe7ff; color: #4c1d95; }
+
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+
+/* --- Прогресс до следующего статуса --- */
+.progress {
+  height: 10px;
+  background: #eef1f6;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 8px 0 10px;
+}
+
+.progress__bar {
+  height: 100%;
+  background: linear-gradient(90deg, #4f8cff, #2f6fed);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.levels { display: flex; gap: 10px; flex-wrap: wrap; list-style: none; margin: 12px 0 0; padding: 0; }
+
+.levels li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--line);
+  min-width: 140px;
+}
+
+.levels__done { border-style: solid; border-color: #b7e4c9; background: #f2fbf5; }
+.levels__locked { opacity: 0.7; }
+.levels__name { font-weight: 700; }
+
+/* --- Карточки товаров --- */
+.products {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.product {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #fcfdff;
+}
+
+.product__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.product__facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.product__facts div { display: flex; flex-direction: column; }
+.product__facts dt { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.product__facts dd { margin: 0; font-weight: 600; }
+
+.hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--warn);
+  background: #fff9e8;
+  border-radius: 8px;
+  padding: 6px 9px;
+}
+
+/* --- Формы --- */
+.row-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.field { display: flex; flex-direction: column; gap: 3px; flex: 1 1 90px; }
+.field__label { font-size: 11.5px; color: var(--muted); }
+
+.input {
+  width: 100%;
+  padding: 7px 9px;
+  font: inherit;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+}
+
+.input:focus { outline: 2px solid #bcd0ff; border-color: var(--primary); }
+
+.btn {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.05s ease;
+}
+
+.btn:hover { background: #f3f6fc; }
+.btn:active { transform: translateY(1px); }
+.btn--sm { padding: 7px 12px; font-size: 13px; }
+.btn--lg { padding: 12px 26px; font-size: 16px; }
+
+.btn--primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.btn--primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+
+.btn--danger { color: var(--bad); border-color: #f3c7c7; background: #fff6f6; }
+.btn--danger:hover { background: #ffecec; }
+
+.btn--ghost { color: var(--muted); }
+
+/* --- Действия --- */
+.actions__buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.actions form { margin: 0; }
+
+/* --- Таблица истории --- */
+.table-wrap { overflow-x: auto; }
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.table th, .table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.table th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.table tbody tr:hover { background: #f8faff; }
+
+/* --- Прочее --- */
+.details { margin-top: 8px; }
+.details summary { cursor: pointer; color: var(--muted); }
+.notes { margin: 8px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
+
+/* --- Верхняя панель: ссылки --- */
+.topbar__nav a { color: #cfe0ff; text-decoration: none; border-bottom: 1px dashed #4f6f9f; }
+.topbar__nav a:hover { color: #fff; }
+
+/* --- Условия перехода на следующий этап --- */
+.stages__title { margin-top: 16px; }
+
+.conditions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.cond {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #fcfdff;
+}
+
+.cond__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.cond__title { font-weight: 600; font-size: 13.5px; }
+.cond .progress { margin: 6px 0 4px; }
+.cond p { margin: 0; }
+
+.progress__bar--done { background: linear-gradient(90deg, #4ec98a, #1f9d55); }
+
+/* --- Новые возможности этапа --- */
+.unlocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+  border-top: 1px dashed var(--line);
+  padding-top: 10px;
+}
+
+.unlocks .locked__list { margin-top: 4px; }
+
+/* --- Факты в широкой сетке (касса, итоги) --- */
+.facts--wide { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 10px 0 14px; }
+
+/* --- Чекбоксы --- */
+.field--check {
+  flex: 1 1 220px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.field--check input[type="checkbox"] { width: 16px; height: 16px; }
+
+/* --- Фильтры журнала --- */
+.filters { margin-bottom: 12px; }
+.filters a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* --- Сверка --- */
+.check {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.check--ok { background: #e8f7ee; color: #14532d; border-left: 4px solid var(--good); }
+.check--bad { background: #fdecec; color: #7f1d1d; border-left: 4px solid var(--bad); }
+
+.formula {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f6f8fd;
+  border: 1px dashed var(--line);
+}
+
+.locked { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.small-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 6px; }
+.locked__list { margin: 0; padding-left: 20px; font-size: 13.5px; }
+
+.footer { max-width: 1120px; margin: 10px auto 0; padding: 0 18px; text-align: center; }
+
+@media (max-width: 620px) {
+  .topbar { padding: 14px; }
+  .stat { min-width: 120px; }
+  .product__facts { grid-template-columns: 1fr; }
+}

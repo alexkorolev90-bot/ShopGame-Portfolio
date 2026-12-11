@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>От ларька до торговой сети</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar__title">
+    <h1>От ларька до торговой сети</h1>
+    <p class="muted small">
+      День {{ state.day }} · этап «{{ state.stage_name }}» · покупателей в день: ~{{ state.customers_forecast }}
+    </p>
+    <p class="topbar__nav small">
+      <a href="/history">История операций и сверка →</a>
+    </p>
+  </div>
+  <div class="topbar__stats">
+    <div class="stat">
+      <span class="stat__label">Баланс</span>
+      <span class="stat__value">{{ state.balance_text }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat__label">Продано всего</span>
+      <span class="stat__value">{{ state.units_sold_text }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat__label">Забрано себе</span>
+      <span class="stat__value">{{ state.player_withdrawn_text }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat__label">Поток покупателей</span>
+      <span class="badge {{ state.flow_css }}">{{ state.flow_text }}</span>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+
+  {% if notice %}<div class="flash flash--ok">{{ notice }}</div>{% endif %}
+  {% if error %}<div class="flash flash--error">{{ error }}</div>{% endif %}
+
+  <!-- Этап бизнеса: два условия перехода -->
+  <section class="card">
+    <div class="card__head">
+      <h2>Этап бизнеса</h2>
+      <span class="pill pill--level-{{ state.stage }}">{{ state.stage_name }}</span>
+    </div>
+    <p class="muted">{{ state.stage_description }}</p>
+
+    <ul class="levels">
+      {% for stage in stages %}
+        <li class="{{ 'levels__done' if state.stage >= stage.stage else 'levels__locked' }}">
+          <span class="levels__name">{{ stage.name }}</span>
+          <span class="muted small">от {{ stage.min_balance_text }}</span>
+          <span class="muted small">и {{ stage.min_units_text }} продано</span>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if progress.has_next %}
+      <h3 class="small-title stages__title">До этапа «{{ progress.next_stage_name }}» — нужны оба условия</h3>
+      <div class="conditions">
+        {% for condition in progress.conditions %}
+          <div class="cond">
+            <div class="cond__head">
+              <span class="cond__title">{{ condition.title }}</span>
+              <span class="small {{ 'text-good' if condition.is_done else 'muted' }}">{{ condition.left_text }}</span>
+            </div>
+            <div class="progress" role="progressbar"
+                 aria-valuenow="{{ condition.percent }}" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress__bar {{ 'progress__bar--done' if condition.is_done else '' }}"
+                   style="width: {{ condition.percent }}%"></div>
+            </div>
+            <p class="muted small">{{ condition.have_text }} из {{ condition.need_text }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p><strong>Максимальный этап достигнут.</strong> Дальше — только прибыль и рекорды.</p>
+    {% endif %}
+
+    <div class="unlocks">
+      <div>
+        <h3 class="small-title">Что даёт этап «{{ state.stage_name }}»</h3>
+        <ul class="locked__list">
+          {% for item in stage_unlocks %}<li>{{ item }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% if next_stage_unlocks %}
+        <div>
+          <h3 class="small-title">Новые возможности на этапе «{{ progress.next_stage_name }}»</h3>
+          <ul class="locked__list">
+            {% for item in next_stage_unlocks %}<li>{{ item }}</li>{% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Этап 3: адаптация параметров под действия игрока -->
+  <section class="card">
+    <div class="card__head">
+      <h2>Адаптация под ваши действия</h2>
+      <form method="post" action="/reset-adaptation"
+            data-confirm="Сбросить параметры адаптации? Баланс и склад останутся на месте.">
+        <button class="btn btn--ghost btn--sm" type="submit">Сбросить параметры адаптации</button>
+      </form>
+    </div>
+
+    <div class="badges">
+      <span class="badge {{ adaptation.flow.css }}" title="{{ adaptation.flow.note }}">
+        {{ adaptation.flow.name }}: {{ adaptation.flow.value_text }}
+      </span>
+      {% for item in adaptation.demand %}
+        <span class="badge {{ item.css }}" title="{{ item.note }}">
+          {{ item.name }}: {{ item.value_text }}
+        </span>
+      {% endfor %}
+    </div>
+
+    <p class="muted small">
+      Спрос растёт, если закупать товар 3 дня подряд (+10% за серию, максимум +50%),
+      и остывает на 5 п.п. за день без закупок. Поток покупателей: +3% за прибыльный
+      день без дефицита и −5% за пустые полки.
+    </p>
+
+    <details class="details">
+      <summary class="small">Почему параметры такие (журнал изменений)</summary>
+      <ul class="notes">
+        <li>{{ adaptation.flow.name }} — {{ adaptation.flow.note }}</li>
+        {% for item in adaptation.demand %}
+          <li>{{ item.name }} — {{ item.note }}</li>
+        {% endfor %}
+      </ul>
+    </details>
+  </section>
+
+  <!-- Товары: остатки, цены, закупка -->
+  <section class="card">
+    <div class="card__head">
+      <h2>Товары</h2>
+      <span class="muted small">Себестоимость — средняя цена закупки остатка</span>
+    </div>
+
+    <div class="products">
+      {% for p in products %}
+        <article class="product">
+          <header class="product__head">
+            <h3>{{ p.name }}</h3>
+            <span class="badge {{ p.demand_css }}" title="{{ p.demand_note }}">
+              спрос {{ p.demand_text }}
+            </span>
+          </header>
+
+          <dl class="product__facts">
+            <div><dt>Остаток</dt><dd>{{ p.stock }} шт.</dd></div>
+            <div><dt>Себестоимость</dt><dd>{{ p.avg_cost_text }}</dd></div>
+            <div><dt>Прибыль с 1 шт.</dt><dd>{{ p.margin_text }}</dd></div>
+            <div><dt>Прогноз спроса</dt><dd>~{{ p.forecast }} шт.</dd></div>
+          </dl>
+
+          <p class="hint">{{ p.price_hint }}</p>
+
+          <form method="post" action="/set-price" class="row-form">
+            <input type="hidden" name="product_id" value="{{ p.id }}">
+            <label class="field">
+              <span class="field__label">Цена продажи</span>
+              <input class="input" type="number" name="sell_price"
+                     value="{{ p.sell_price }}" min="1" step="0.5" required>
+            </label>
+            <button class="btn btn--sm" type="submit">Сохранить</button>
+          </form>
+
+          <form method="post" action="/buy" class="row-form">
+            <input type="hidden" name="product_id" value="{{ p.id }}">
+            <label class="field">
+              <span class="field__label">Кол-во</span>
+              <input class="input" type="number" name="qty"
+                     value="10" min="1" step="1" required>
+            </label>
+            <label class="field">
+              <span class="field__label">Цена закупки</span>
+              <input class="input" type="number" name="unit_price"
+                     value="{{ p.buy_price }}" min="1" step="0.5" required>
+            </label>
+            <button class="btn btn--primary btn--sm" type="submit">Закупить</button>
+          </form>
+
+          <p class="muted small">Базовая цена поставщика: {{ p.buy_price_text }}</p>
+        </article>
+      {% endfor %}
+    </div>
+
+    {% if locked_products %}
+      <div class="locked">
+        <h3 class="small-title">Откроются на следующих этапах</h3>
+        <ul class="locked__list">
+          {% for p in locked_products %}
+            <li>{{ p.name }} <span class="muted small">— этап «{{ p.stage_name }}»</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Главное действие: прожить торговый день или сразу несколько -->
+  <section class="card actions">
+    <div class="actions__buttons">
+      <form method="post" action="/sell-day">
+        <button class="btn btn--primary btn--lg" type="submit">Продать день</button>
+      </form>
+      <form method="post" action="/generate-days">
+        <input type="hidden" name="days" value="5">
+        <button class="btn" type="submit">Сгенерировать 5 дней</button>
+      </form>
+      <form method="post" action="/reset-progress"
+            data-confirm="Сбросить весь прогресс? Баланс, склад и история дней будут удалены.">
+        <button class="btn btn--danger" type="submit">Сбросить прогресс</button>
+      </form>
+    </div>
+    <p class="muted small">
+      «Продать день» симулирует приход покупателей: считает выручку, себестоимость
+      и прибыль, проверяет условия нового этапа и обновляет параметры адаптации.
+      «Сгенерировать 5 дней» проживает пять дней подряд — удобно, чтобы быстро
+      набрать данные для истории и сверки. Все изменения сразу сохраняются в SQLite.
+    </p>
+  </section>
+
+  <!-- Вывод прибыли: игрок забирает деньги из кассы магазина -->
+  <section class="card">
+    <div class="card__head">
+      <h2>Деньги и касса</h2>
+      <span class="pill">Свободно: {{ state.balance_text }}</span>
+    </div>
+
+    <dl class="product__facts facts--wide">
+      <div><dt>В кассе магазина</dt><dd>{{ state.balance_text }}</dd></div>
+      <div><dt>Продано всего</dt><dd>{{ state.units_sold_text }}</dd></div>
+      <div><dt>Забрано себе за партию</dt><dd>{{ state.player_withdrawn_text }}</dd></div>
+      <div><dt>Поток покупателей</dt><dd>{{ state.flow_text }}</dd></div>
+    </dl>
+
+    <form method="post" action="/withdraw" class="row-form">
+      <label class="field">
+        <span class="field__label">Сумма вывода, ₽</span>
+        <input class="input" type="number" name="amount" id="withdraw-amount"
+               value="{{ '%.2f' | format(state.balance) }}" min="1" step="0.01" required>
+      </label>
+      <button class="btn btn--primary" type="submit">Забрать прибыль</button>
+    </form>
+    <p class="muted small">
+      Можно забрать любую сумму в пределах баланса. По умолчанию подставлена вся
+      доступная сумма. Выведенные деньги уходят из кассы магазина, поэтому
+      замедляют развитие — зато это ваша личная прибыль.
+    </p>
+  </section>
+
+  <!-- Автоматизация закупок -->
+  <section class="card">
+    <div class="card__head">
+      <h2>Автоматизация закупок</h2>
+      {% if automation.enabled %}
+        <span class="badge badge--up">включена</span>
+      {% else %}
+        <span class="badge badge--neutral">выключена</span>
+      {% endif %}
+    </div>
+
+    <p class="muted small">{{ automation.rule_text }}</p>
+
+    <form method="post" action="/auto-order" class="row-form">
+      <label class="field field--check">
+        <input type="checkbox" name="auto_order_enabled" value="1"
+               {% if automation.enabled %}checked{% endif %}>
+        <span>Включить автозаказ в конце дня</span>
+      </label>
+      <label class="field">
+        <span class="field__label">Порог остатка, шт.</span>
+        <input class="input" type="number" name="threshold" min="1" step="1"
+               value="{{ automation.threshold }}" required>
+      </label>
+      <label class="field">
+        <span class="field__label">Закупать, шт.</span>
+        <input class="input" type="number" name="qty" min="1" step="1"
+               value="{{ automation.qty }}" required>
+      </label>
+      <button class="btn btn--primary btn--sm" type="submit">Сохранить</button>
+    </form>
+
+    <p class="muted small">
+      Настройка одна на все товары: если после продажи дня остаток меньше порога,
+      автозаказ покупает указанное количество по базовой цене поставщика.
+      Такие закупки помечаются в истории как «автозаказ» и не считаются
+      вашей серией закупок для адаптации спроса.
+    </p>
+
+    {% if automation.log %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>День</th><th>Товар</th><th>Кол-во</th><th>Сумма</th></tr>
+          </thead>
+          <tbody>
+            {% for row in automation.log %}
+              <tr>
+                <td>{{ row.day }}</td>
+                <td>{{ row.product_name }}</td>
+                <td>{{ row.qty_text }}</td>
+                <td>{{ row.total_text }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted small">Автозаказ пока ничего не покупал.</p>
+    {% endif %}
+  </section>
+
+  <!-- История дней из таблицы day_log -->
+  <section class="card">
+    <div class="card__head">
+      <h2>Последние дни</h2>
+      <span class="muted small">
+        <a href="/history">Вся история операций →</a>
+      </span>
+    </div>
+
+    {% if history %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>День</th>
+              <th>Выручка</th>
+              <th>Прибыль</th>
+              <th>Продано</th>
+              <th>Дефицит</th>
+              <th>Баланс</th>
+              <th>Этап</th>
+              <th>События</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in history %}
+              <tr>
+                <td>{{ row.day }}</td>
+                <td>{{ row.revenue_text }}</td>
+                <td class="{{ 'text-bad' if row.is_negative else 'text-good' }}">{{ row.profit_text }}</td>
+                <td>{{ row.units_sold }} шт.</td>
+                <td>{{ row.lost_units }} шт.</td>
+                <td>{{ row.balance_text }}</td>
+                <td>{{ row.stage_name }}</td>
+                <td class="small">{{ row.note }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">Пока ни одного дня не прожито. Закупите товар и нажмите «Продать день».</p>
+    {% endif %}
+  </section>
+
+</main>
+
+<footer class="footer">
+  <p class="muted small">
+    Прототип тестового задания: Python + SQLite + HTML/CSS/JS, без внешних сервисов.
+    Данные: data/shopgame.db · История операций: <a href="/history">/history</a>
+    · API состояния: <a href="/api/state">/api/state</a>
+  </p>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

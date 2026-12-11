@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>История операций — От ларька до торговой сети</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar__title">
+    <h1>История операций</h1>
+    <p class="muted small">
+      День {{ state.day }} · в кассе {{ state.balance_text }}
+      · забрано себе {{ state.player_withdrawn_text }}
+    </p>
+    <p class="topbar__nav small">
+      <a href="/">← На главную</a>
+    </p>
+  </div>
+  <div class="topbar__stats">
+    <div class="stat">
+      <span class="stat__label">Баланс</span>
+      <span class="stat__value">{{ state.balance_text }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat__label">Забрано себе</span>
+      <span class="stat__value">{{ state.player_withdrawn_text }}</span>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+
+  {% if notice %}<div class="flash flash--ok">{{ notice }}</div>{% endif %}
+  {% if error %}<div class="flash flash--error">{{ error }}</div>{% endif %}
+
+  <!-- Сверка: баланс должен сходиться с суммой всех операций -->
+  <section class="card">
+    <div class="card__head">
+      <h2>Сверка итогов</h2>
+      <form method="post" action="/check-balance">
+        <button class="btn btn--primary btn--sm" type="submit">Сверить итоги</button>
+      </form>
+    </div>
+
+    <p class="check {{ 'check--ok' if check.is_ok else 'check--bad' }}">
+      {% if check.is_ok %}
+        ✔ Баланс сходится: {{ check.balance_text }}
+      {% else %}
+        ✖ Расхождение {{ check.diff_text }} — баланс {{ check.balance_text }},
+        по операциям {{ check.expected_text }}
+      {% endif %}
+    </p>
+
+    <p class="formula small">
+      {{ check.start_text }} <span class="muted">(стартовый баланс)</span>
+      − {{ check.purchases_text }} <span class="muted">(закупки)</span>
+      + {{ check.revenue_text }} <span class="muted">(выручка)</span>
+      − {{ check.withdrawn_text }} <span class="muted">(выведено себе)</span>
+      = {{ check.expected_text }}
+    </p>
+
+    <dl class="product__facts facts--wide">
+      <div><dt>Закупки</dt><dd>{{ check.purchases_text }}</dd></div>
+      <div><dt>Выручка</dt><dd>{{ check.revenue_text }}</dd></div>
+      <div><dt>Себестоимость продаж</dt><dd>{{ check.cogs_text }}</dd></div>
+      <div><dt>Прибыль</dt><dd class="text-good">{{ check.profit_text }}</dd></div>
+      <div><dt>Выведено себе</dt><dd>{{ check.withdrawn_text }}</dd></div>
+      <div><dt>Продано всего</dt><dd>{{ check.units_sold_text }}</dd></div>
+    </dl>
+
+    <p class="muted small">
+      Сверка считает: стартовый баланс минус закупки плюс выручка минус вывод
+      денег. Если число совпало с балансом в игре — каждая операция учтена.
+    </p>
+  </section>
+
+  <!-- Фильтры журнала -->
+  <section class="card">
+    <div class="card__head">
+      <h2>Журнал операций</h2>
+      <span class="muted small">
+        показано {{ shown }} из {{ matched }}
+        {% if matched > limit %}(лимит {{ limit }}){% endif %}
+      </span>
+    </div>
+
+    <form method="get" action="/history" class="row-form filters">
+      <label class="field">
+        <span class="field__label">Тип операции</span>
+        <select class="input" name="type">
+          {% for kind in filter.kinds %}
+            <option value="{{ kind.value }}"
+              {% if filter.kind == kind.value %}selected{% endif %}>{{ kind.title }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">Товар</span>
+        <select class="input" name="product">
+          <option value="">Все товары</option>
+          {% for product in filter.products %}
+            <option value="{{ product.id }}"
+              {% if filter.product_id == product.id %}selected{% endif %}>{{ product.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="btn btn--primary btn--sm" type="submit">Показать</button>
+      {% if filter.is_filtered %}
+        <a class="btn btn--ghost btn--sm" href="/history">Сбросить фильтры</a>
+      {% endif %}
+    </form>
+
+    {% if operations %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>День</th>
+              <th>Операция</th>
+              <th>Товар</th>
+              <th>Кол-во</th>
+              <th>Цена</th>
+              <th>Сумма</th>
+              <th>Источник</th>
+              <th>Когда</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for op in operations %}
+              <tr>
+                <td>{{ op.day }}</td>
+                <td><span class="badge {{ op.kind_css }}">{{ op.kind_text }}</span></td>
+                <td>{{ op.product_name }}</td>
+                <td>{{ op.qty_text }}</td>
+                <td>{{ op.unit_price_text }}</td>
+                <td class="{{ 'text-bad' if op.kind == 'purchase' else 'text-good' if op.kind == 'sale' else '' }}">
+                  {{ op.amount_text }}
+                </td>
+                <td class="small">
+                  {{ op.source_text }}
+                  {% if op.is_auto %}<span class="badge badge--neutral">авто</span>{% endif %}
+                </td>
+                <td class="small muted">{{ op.created_at }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">
+        Операций пока нет{% if filter.is_filtered %} по выбранным фильтрам{% endif %}.
+        Закупите товар или нажмите «Продать день» на главной странице.
+      </p>
+    {% endif %}
+  </section>
+
+</main>
+
+<footer class="footer">
+  <p class="muted small">
+    Таблицы purchases, sales и withdrawals в data/shopgame.db ·
+    <a href="/">главная</a> · API состояния: <a href="/api/state">/api/state</a>
+  </p>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
